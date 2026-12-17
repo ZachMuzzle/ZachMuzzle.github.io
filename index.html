@@ -8,6 +8,23 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <!--
+        Prevent flash of unstyled content on load/refresh:
+        1. Paint the canvas dark from the very first frame — a background set on
+           <body> does NOT propagate to the canvas while body is display:none,
+           so it must be set here on <html>.
+        2. Keep the body hidden until the Tailwind CDN has actually injected the
+           CSS generated from our custom config, then reveal it via .theme-ready.
+    -->
+    <style>
+        html { background-color: #0d1b2a; }
+        html:not(.theme-ready) body { display: none; }
+    </style>
+    <noscript>
+        <style>body { display: block !important; }</style>
+    </noscript>
+    <!-- Tailwind CSS CDN — must load BEFORE tailwind.config below, because it
+         is the script that defines window.tailwind -->
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <script>
         tailwind.config = {
@@ -67,6 +84,39 @@
                 }
             }
         }
+    </script>
+    <!-- Reveal the body once the CDN has injected its generated CSS. The CDN
+         compiles and appends a <style> element asynchronously after the script
+         runs, so poll briefly for it. The .bg-dark selector only exists in the
+         generated CSS if tailwind.config above was actually applied. -->
+    <script>
+        (function () {
+            var ready = false;
+            function reveal() {
+                if (ready) return;
+                ready = true;
+                document.documentElement.classList.add('theme-ready');
+            }
+            function isReady() {
+                var styles = document.head.querySelectorAll('style');
+                for (var i = 0; i < styles.length; i++) {
+                    if ((styles[i].textContent || '').indexOf('.bg-dark') !== -1) return true;
+                }
+                return false;
+            }
+            var poll = setInterval(function () {
+                if (isReady()) {
+                    clearInterval(poll);
+                    reveal();
+                }
+            }, 30);
+            // Never leave the page blank if the CDN is slow or blocked.
+            setTimeout(function () {
+                if (!ready) console.warn('Tailwind CDN CSS not detected; revealing unstyled page');
+                clearInterval(poll);
+                reveal();
+            }, 3000);
+        })();
     </script>
     <link rel="stylesheet" href="css/custom.css">
 </head>
